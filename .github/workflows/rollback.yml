@@ -1,33 +1,41 @@
+# Rollback de produção (PGC 6.2 / 6.4)
+# Redeploy de uma Release/tag estável anterior; exige aprovação no environment production.
 name: Rollback
 
 on:
   workflow_dispatch:
     inputs:
       tag_alvo:
-        description: 'Tag da release anterior para o rollback (ex: v1.0.0)'
+        description: 'Tag da release para o rollback (ex: v1.0.0)'
         required: true
         type: string
+
+permissions:
+  contents: write
 
 jobs:
   rollback:
     name: Executar Rollback de Produção
     runs-on: ubuntu-latest
-    environment: production
+    environment: production   # aguarda aprovação manual de @xaibelucas
+    env:
+      TAG_ALVO: ${{ github.event.inputs.tag_alvo }}
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
-      name: Checkout do Repositório
-      uses: actions/checkout@v4
-      with:
-        fetch-depth: 0
+      - name: Checkout da tag alvo
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.inputs.tag_alvo }}
 
-      - name: Simular Deploy de Rollback para a Tag Alvo
+      - name: Simular deploy de rollback para a tag alvo
         run: |
-          echo "Iniciando processo de rollback para a versão: ${{ github.event.inputs.tag_alvo }}"
-          echo "Ambiente de produção revertido com sucesso para a tag ${{ github.event.inputs.tag_alvo }}."
+          echo "Iniciando rollback para a versão: $TAG_ALVO"
+          echo "Commit implantado: $(git rev-parse HEAD)"
+          echo "Produção revertida para a tag $TAG_ALVO."
           # Aqui entraria o comando real de deploy/reversão da API
 
-      - name: Atualizar Release Latest
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAG_ALVO: ${{ github.event.inputs.tag_alvo }}
+      - name: Marcar a Release alvo como Latest
         run: |
-          echo "A versão oficial atualizada em produção e marcada como Latest é: $TAG_ALVO"
+          gh release view "$TAG_ALVO" --repo "$GITHUB_REPOSITORY"
+          gh release edit "$TAG_ALVO" --repo "$GITHUB_REPOSITORY" --latest
+          echo "Versão oficial em produção (Latest): $TAG_ALVO"
