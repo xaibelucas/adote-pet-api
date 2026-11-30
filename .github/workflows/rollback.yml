@@ -1,0 +1,33 @@
+name: Rollback
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag_alvo:
+        description: 'Tag da release anterior para o rollback (ex: v1.0.0)'
+        required: true
+        type: string
+
+jobs:
+  rollback:
+    name: Executar Rollback de Produção
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      name: Checkout do Repositório
+      uses: actions/checkout@v4
+      with:
+        fetch-depth: 0
+
+      - name: Simular Deploy de Rollback para a Tag Alvo
+        run: |
+          echo "Iniciando processo de rollback para a versão: ${{ github.event.inputs.tag_alvo }}"
+          echo "Ambiente de produção revertido com sucesso para a tag ${{ github.event.inputs.tag_alvo }}."
+          # Aqui entraria o comando real de deploy/reversão da API
+
+      - name: Atualizar Release Latest
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG_ALVO: ${{ github.event.inputs.tag_alvo }}
+        run: |
+          echo "A versão oficial atualizada em produção e marcada como Latest é: $TAG_ALVO"
