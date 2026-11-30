@@ -78,3 +78,22 @@ test('POST /api/pets valida campos obrigatorios e cadastra novo animal', async (
     server.close();
   }
 });
+
+test('POST /api/pets recusa cadastro de pet com idade negativa', async (t) => {
+  const server = app.listen(0);
+  const port = server.address().port;
+
+  try {
+    const res = await fetch(`http://localhost:${port}/api/pets`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ nome: 'Bob', especie: 'Cachorro', idade: -1 })
+    });
+    const data = await res.json();
+
+    assert.strictEqual(res.status, 400);
+    assert.strictEqual(data.error, 'A idade do pet não pode ser negativa');
+  } finally {
+    server.close();
+  }
+});

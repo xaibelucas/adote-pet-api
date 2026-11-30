@@ -35,11 +35,17 @@ app.post('/api/pets', (req, res) => {
   if (!nome || !especie) {
     return res.status(400).json({ error: 'Nome e espécie são obrigatórios' });
   }
+
+  // Validação da Issue #3: recusar cadastro de pet com idade negativa
+  if (idade !== undefined && idade < 0) {
+    return res.status(400).json({ error: 'A idade do pet não pode ser negativa' });
+  }
+
   const novoPet = {
     id: pets.length + 1,
     nome,
     especie,
-    idade: idade || 0,
+    idade: idade !== undefined ? idade : 0,
     status: 'disponivel'
   };
   pets.push(novoPet);
